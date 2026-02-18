@@ -379,7 +379,6 @@ function harvestTile(r, c) {
   if (tile.state !== 'mature') return;
   const crop = CROPS[tile.crop];
   const income = Math.floor(crop.value * getIncomeMultiplier());
-  if (game.achievements.includes('first_harvest') && game.allTimeHarvested === 0) game.money += 10;
   game.money += income;
   game.allTimeEarned += income;
   game.allTimeHarvested++;
@@ -427,8 +426,11 @@ function doPrestige() {
   game.upgradeLevels = { speed:0, autoharvest:0, expand:0, fertilizer:0, autoplant:0, sprinkler:0 };
   game.enemies = []; game.projectiles = []; game.explosions = [];
   game.fenceLevel = 0; game.fenceHP = [0,0,0,0];
+  game.abilityCooldowns = { lightning:0, freeze:0, harvestStorm:0, meteor:0 };
+  game.frozenUntil = 0;
   game.interactionMode = 'plant'; game.selectedTower = null;
   game.lastSpawnTime = 0; game.lastWaveTime = 0; game.waveNumber = 0;
+  game.cropsLostThisWave = 0;
   initGrid(); resizeCanvas(); buildUI(); saveGame();
   showMessage(`PRESTIGE! ${game.stars} Star(s)!`);
 }
@@ -1290,7 +1292,8 @@ canvas.addEventListener('click', (e) => {
         return;
       }
     }
-    showMessage('Missed! Click closer to an enemy.');
+    game.interactionMode = 'plant';
+    showMessage('Cancelled. Click ability again to retry.');
     return;
   }
 
@@ -1426,9 +1429,9 @@ function gameLoop(timestamp) {
   // Named waves every 3 minutes
   if (game.lastWaveTime === 0) game.lastWaveTime = now;
   if (now - game.lastWaveTime > 180000 && getEligibleEnemyTypes().length > 0) {
-    // Check if previous wave's enemies are cleared
+    // Track clean waves — check BEFORE reset
     if (game.waveNumber > 0 && game.cropsLostThisWave === 0) game.wavesNoCropLoss++;
-    game.wavesCompleted++;
+    if (game.waveNumber > 0) game.wavesCompleted++;
     triggerWave();
     game.lastWaveTime = now;
   }
