@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8-Bit Farm Tycoon</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1a1a2e;
+    color: #e0d8b0;
+    font-family: 'Courier New', monospace;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 10px;
+    image-rendering: pixelated;
+    user-select: none;
+  }
+  #game-container { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; max-width: 1200px; }
+  #left-panel { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  h1 { font-size: 22px; color: #7ec850; text-shadow: 3px 3px 0 #2d5a1e; letter-spacing: 2px; text-align: center; }
+  #top-bar { background: #16213e; border: 3px solid #7ec850; padding: 6px 12px; width: 100%; display: flex; flex-direction: column; gap: 4px; }
+  #top-bar-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .tb-item { text-align: center; font-size: 11px; }
+  .tb-label { color: #8a8a6a; font-size: 9px; }
+  .tb-value { color: #f0e060; font-size: 14px; font-weight: bold; }
+  .tb-value.money { color: #50e850; }
+  .tb-value.stars { color: #f0c030; }
+  .tb-value.level { color: #60b0f0; }
+  #xp-bar-container { width: 100%; height: 10px; background: #0a0a1e; border: 1px solid #3a5a2e; position: relative; }
+  #xp-bar-fill { height: 100%; background: #4080d0; width: 0%; transition: width 0.3s; }
+  #xp-bar-text { position: absolute; top: 0; left: 0; right: 0; bottom: 0; text-align: center; font-size: 8px; line-height: 10px; color: #e0e0ff; }
+  canvas { border: 3px solid #7ec850; cursor: pointer; background: #3a2a1a; }
+  #message { text-align: center; font-size: 12px; color: #f0e060; min-height: 16px; }
+  #ability-bar { display: flex; gap: 6px; justify-content: center; }
+  .ability-btn {
+    width: 64px; height: 48px; position: relative;
+    background: #16213e; border: 2px solid #7ec850;
+    cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-family: 'Courier New', monospace; font-size: 9px; color: #e0d8b0;
+  }
+  .ability-btn:hover { background: #1e2e4e; }
+  .ability-btn.on-cd { opacity: 0.4; cursor: not-allowed; }
+  .ability-btn.locked { opacity: 0.2; cursor: not-allowed; border-color: #4a4a4a; }
+  .ability-btn.active-ability { border-color: #f0e060; background: #2a2a10; }
+  .ability-btn .ab-icon { font-size: 16px; line-height: 16px; }
+  .ability-btn .ab-name { font-size: 8px; }
+  .ability-btn .ab-cd { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; font-size: 14px; color: #f0e060; }
+  #right-panel { display: flex; flex-direction: column; gap: 0; width: 260px; }
+  #tabs { display: flex; gap: 0; }
+  .tab-btn { flex: 1; padding: 5px 1px; background: #0a1020; border: 2px solid #3a5a2e; border-bottom: none; color: #6a8a5a; font-family: 'Courier New', monospace; font-size: 10px; cursor: pointer; text-align: center; }
+  .tab-btn.active { background: #16213e; color: #7ec850; border-color: #7ec850; }
+  .tab-content { display: none; background: #16213e; border: 3px solid #7ec850; border-top: none; padding: 8px; max-height: 500px; overflow-y: auto; }
+  .tab-content.active { display: block; }
+  .tab-content::-webkit-scrollbar { width: 6px; }
+  .tab-content::-webkit-scrollbar-track { background: #0a1020; }
+  .tab-content::-webkit-scrollbar-thumb { background: #3a5a2e; }
+  .section-title { font-size: 12px; color: #7ec850; border-bottom: 1px solid #3a5a2e; padding-bottom: 3px; margin: 6px 0 4px 0; }
+  .section-title:first-child { margin-top: 0; }
+  .shop-btn { display: block; width: 100%; padding: 5px 7px; margin-bottom: 3px; background: #2a4a1e; border: 2px solid #7ec850; color: #e0d8b0; font-family: 'Courier New', monospace; font-size: 10px; cursor: pointer; text-align: left; transition: background 0.1s; }
+  .shop-btn:hover { background: #3a6a2e; }
+  .shop-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .shop-btn:disabled:hover { background: #2a4a1e; }
+  .shop-btn .price { color: #50e850; float: right; }
+  .shop-btn .lvl { color: #60b0f0; font-size: 9px; }
+  .shop-btn.locked { border-color: #4a4a4a; background: #1a1a2a; }
+  .shop-btn.locked .price { color: #6a6a6a; }
+  .shop-btn.maxed { border-color: #f0c030; }
+  .shop-btn.maxed .price { color: #f0c030; }
+  .shop-btn.defense-btn { border-color: #e06040; background: #3a2020; }
+  .shop-btn.defense-btn:hover { background: #4a3030; }
+  .shop-btn.defense-btn .price { color: #f09060; }
+  .prestige-btn { display: block; width: 100%; padding: 6px; margin-top: 6px; background: #4a3a10; border: 2px solid #f0c030; color: #f0e060; font-family: 'Courier New', monospace; font-size: 12px; font-weight: bold; cursor: pointer; text-align: center; animation: glow 2s ease-in-out infinite; }
+  .prestige-btn:disabled { opacity: 0.3; animation: none; cursor: not-allowed; }
+  @keyframes glow { 0%, 100% { box-shadow: 0 0 5px #f0c03044; } 50% { box-shadow: 0 0 15px #f0c030aa; } }
+  .achievement { padding: 3px 5px; margin-bottom: 2px; border: 1px solid #3a3a3a; background: #0a0a1a; font-size: 9px; color: #6a6a6a; }
+  .achievement.earned { border-color: #f0c030; background: #2a2a10; color: #e0d8b0; }
+  .achievement .ach-name { color: #f0e060; font-weight: bold; }
+  .achievement.earned .ach-name { color: #f0c030; }
+  .achievement .ach-reward { color: #50e850; font-size: 8px; }
+  .stat-row { display: flex; justify-content: space-between; padding: 2px 0; font-size: 10px; border-bottom: 1px solid #1a2a1a; }
+  .stat-row .s-label { color: #8a8a6a; }
+  .stat-row .s-value { color: #f0e060; }
+  #achievement-popup { position: fixed; top: -80px; left: 50%; transform: translateX(-50%); background: #2a2a10; border: 3px solid #f0c030; padding: 8px 16px; z-index: 100; text-align: center; transition: top 0.5s ease; font-size: 13px; color: #f0e060; white-space: nowrap; }
+  #achievement-popup.show { top: 20px; }
+  #achievement-popup .popup-title { font-size: 9px; color: #f0c030; }
+  #wave-banner { position: fixed; top: 40%; left: 50%; transform: translate(-50%,-50%); font-size: 28px; color: #f0e060; text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; z-index: 50; display: none; font-weight: bold; text-align: center; pointer-events: none; }
+  .save-info { font-size: 9px; color: #4a6a3a; text-align: center; margin-top: 4px; }
+  .reset-btn { display: block; width: 100%; padding: 3px; margin-top: 6px; background: #3a1a1a; border: 1px solid #aa3030; color: #aa6060; font-family: 'Courier New', monospace; font-size: 9px; cursor: pointer; text-align: center; }
+  .reset-btn:hover { background: #5a2020; color: #ee6060; }
+  #selected-info { font-size: 11px; color: #f0e060; margin-bottom: 4px; text-align: center; }
+  .sell-btn { background: #4a2020; border-color: #cc4040; color: #ff8080; margin-top: 4px; }
+  .sell-btn:hover { background: #6a3030; }
+  .fence-hp-label { font-size: 9px; color: #8a8a6a; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div id="achievement-popup"><div class="popup-title">ACHIEVEMENT UNLOCKED</div><div id="popup-text"></div></div>
+<div id="wave-banner"></div>
+
+<div id="game-container">
+  <div id="left-panel">
+    <h1>FARM TYCOON</h1>
+    <div id="top-bar">
+      <div id="top-bar-row">
+        <div class="tb-item"><div class="tb-label">MONEY</div><div class="tb-value money" id="d-money">$50</div></div>
+        <div class="tb-item"><div class="tb-label">LEVEL</div><div class="tb-value level" id="d-level">1</div></div>
+        <div class="tb-item"><div class="tb-label">STARS</div><div class="tb-value stars" id="d-stars">0</div></div>
+        <div class="tb-item"><div class="tb-label">HARVESTED</div><div class="tb-value" id="d-harvested">0</div></div>
+        <div class="tb-item"><div class="tb-label">WAVE</div><div class="tb-value" id="d-wave" style="color:#e06040">--</div></div>
+        <div class="tb-item"><div class="tb-label">TIME</div><div class="tb-value" id="d-time" style="font-size:12px;">0:00</div></div>
+      </div>
+      <div id="xp-bar-container"><div id="xp-bar-fill"></div><div id="xp-bar-text">0 / 100 XP</div></div>
+    </div>
+    <canvas id="farm"></canvas>
+    <div id="message">Select a seed, then click a plot!</div>
+    <div id="ability-bar">
+      <div class="ability-btn locked" id="ab-lightning" onclick="activateAbility('lightning')"><div class="ab-icon">ZAP</div><div class="ab-name">$25</div></div>
+      <div class="ability-btn locked" id="ab-freeze" onclick="activateAbility('freeze')"><div class="ab-icon">ICE</div><div class="ab-name">$50</div></div>
+      <div class="ability-btn locked" id="ab-harvest" onclick="activateAbility('harvestStorm')"><div class="ab-icon">HAR</div><div class="ab-name">$100</div></div>
+      <div class="ability-btn locked" id="ab-meteor" onclick="activateAbility('meteor')"><div class="ab-icon">MET</div><div class="ab-name">$200</div></div>
+    </div>
+  </div>
+
+  <div id="right-panel">
+    <div id="tabs">
+      <button class="tab-btn active" onclick="switchTab('seeds')">Seeds</button>
+      <button class="tab-btn" onclick="switchTab('defense')">Def.</button>
+      <button class="tab-btn" onclick="switchTab('upgrades')">Upgr.</button>
+      <button class="tab-btn" onclick="switchTab('achieve')">Ach.</button>
+      <button class="tab-btn" onclick="switchTab('stats')">Stats</button>
+    </div>
+    <div id="tab-seeds" class="tab-content active">
+      <div id="selected-info">Mode: Planting</div>
+      <div id="seed-buttons"></div>
+    </div>
+    <div id="tab-defense" class="tab-content">
+      <div class="section-title">TOWERS (place on grid)</div>
+      <div id="tower-buttons"></div>
+      <button class="shop-btn sell-btn" onclick="enterSellMode()">SELL TOWER (click tile)</button>
+      <div class="section-title">PERIMETER FENCE</div>
+      <div id="fence-buttons"></div>
+      <div class="fence-hp-label" id="fence-hp-info"></div>
+      <button class="shop-btn defense-btn" id="repair-btn" onclick="repairFence()" style="display:none">Repair Fence <span class="price" id="repair-cost">$50</span></button>
+    </div>
+    <div id="tab-upgrades" class="tab-content">
+      <div id="upgrade-buttons"></div>
+      <button class="prestige-btn" id="prestige-btn" onclick="doPrestige()" disabled>PRESTIGE (need $10,000)</button>
+    </div>
+    <div id="tab-achieve" class="tab-content"><div id="achievement-list"></div></div>
+    <div id="tab-stats" class="tab-content">
+      <div id="stats-list"></div>
+      <div class="save-info" id="save-info">Auto-saves every 30s</div>
+      <button class="reset-btn" onclick="resetAll()">RESET ALL PROGRESS</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== CONSTANTS =====
+const TILE_SIZE = 64;
+const TILE_GAP = 3;
+const FENCE_PAD = 18;
+const MAX_LEVEL = 50;
+
+const CROPS = {
+  wheat:       { name: 'Wheat',        growTime: 5000,   cost: 5,     value: 10,   color: '#d4a030', unlock: 0  },
+  carrot:      { name: 'Carrot',       growTime: 10000,  cost: 10,    value: 25,   color: '#e07020', unlock: 0  },
+  pumpkin:     { name: 'Pumpkin',      growTime: 20000,  cost: 25,    value: 60,   color: '#d08020', unlock: 0  },
+  tomato:      { name: 'Tomato',       growTime: 8000,   cost: 15,    value: 35,   color: '#e03030', unlock: 3  },
+  sunflower:   { name: 'Sunflower',    growTime: 15000,  cost: 30,    value: 75,   color: '#f0d020', unlock: 8  },
+  goldenwheat: { name: 'Golden Wheat', growTime: 30000,  cost: 100,   value: 250,  color: '#f0c040', unlock: 15 },
+  dragonfruit: { name: 'Dragon Fruit', growTime: 60000,  cost: 500,   value: 1500, color: '#e040a0', unlock: 30 },
+  diamond:     { name: 'Diamond Crop', growTime: 120000, cost: 2000,  value: 8000, color: '#80e0f0', unlock: 50 },
+};
+
+const TOWERS = {
+  scarecrow: { name: 'Scarecrow',  cost: 50,   unlock: 1,  range: 2, damage: 1, rate: 1500, color: '#8a6a3a', special: 'slow' },
+  slingshot: { name: 'Slingshot',  cost: 150,  unlock: 5,  range: 3, damage: 2, rate: 1000, color: '#6a6a6a', special: 'none' },
+  guarddog:  { name: 'Guard Dog',  cost: 400,  unlock: 10, range: 2, damage: 3, rate: 800,  color: '#b08040', special: 'none' },
+  cannon:    { name: 'Cannon',     cost: 1000, unlock: 18, range: 4, damage: 5, rate: 2000, color: '#4a4a4a', special: 'splash' },
+  tesla:     { name: 'Tesla Coil', cost: 3000, unlock: 28, range: 3, damage: 8, rate: 1500, color: '#60c0f0', special: 'chain' },
+};
+
+const ENEMY_TYPES = {
+  crow:    { name: 'Crow',          hp: 3,  speed: 80,  eats: 1, unlock: 1,  reward: 6,  color: '#2a2a3a', size: 10 },
+  rabbit:  { name: 'Rabbit',        hp: 5,  speed: 50,  eats: 1, unlock: 3,  reward: 10, color: '#9a7040', size: 10 },
+  mole:    { name: 'Mole',          hp: 8,  speed: 30,  eats: 2, unlock: 8,  reward: 16, color: '#6a4a2a', size: 12 },
+  locust:  { name: 'Locust Swarm',  hp: 15, speed: 70,  eats: 3, unlock: 15, reward: 30, color: '#40a030', size: 14 },
+  boar:    { name: 'Wild Boar',     hp: 30, speed: 45,  eats: 4, unlock: 25, reward: 60, color: '#6a3a2a', size: 16 },
+};
+
+const WAVES = [
+  { name: 'Crow Flock!',     type: 'crow',   min: 5, max: 8 },
+  { name: 'Rabbit Horde!',   type: 'rabbit', min: 4, max: 6 },
+  { name: 'Mole Invasion!',  type: 'mole',   min: 3, max: 5 },
+  { name: 'Locust Plague!',  type: 'locust', min: 2, max: 4 },
+  { name: 'Boar Stampede!',  type: 'boar',   min: 2, max: 3 },
+];
+
+const FENCE_TIERS = [
+  { name: 'None', hp: 0, cost: 0 },
+  { name: 'Wood Fence', hp: 20, cost: 100, color: '#8a6a3a', crackColor: '#5a4020' },
+  { name: 'Stone Wall', hp: 50, cost: 500, color: '#7a7a7a', crackColor: '#4a4a4a' },
+  { name: 'Iron Gate', hp: 100, cost: 2000, color: '#5a6a7a', crackColor: '#3a4a5a' },
+];
+
+const ABILITIES = {
+  lightning:    { name: 'Lightning', cost: 25,  cd: 10000, unlock: 2,  dmg: 10 },
+  freeze:       { name: 'Freeze',    cost: 50,  cd: 20000, unlock: 7,  duration: 3000 },
+  harvestStorm: { name: 'Harvest',   cost: 100, cd: 30000, unlock: 12 },
+  meteor:       { name: 'Meteor',    cost: 200, cd: 45000, unlock: 22, dmg: 20 },
+};
+
+const UPGRADES = {
+  speed:      { name: 'Speed Boost',  maxLvl: 5, costs: [150,500,2000,10000,50000],  unlockLvl: 0,  values: [1.5,2,3,5,10] },
+  autoharvest:{ name: 'Auto-Harvest', maxLvl: 3, costs: [300,1500,8000],              unlockLvl: 0,  values: [3000,1000,200] },
+  expand:     { name: 'Expand Farm',  maxLvl: 4, costs: [100,250,500,2000],           unlockLvl: 0,  values: [5,6,7,8] },
+  fertilizer: { name: 'Fertilizer',   maxLvl: 3, costs: [200,1000,5000],              unlockLvl: 5,  values: [1.25,1.5,2.0] },
+  autoplant:  { name: 'Auto-Plant',   maxLvl: 3, costs: [500,3000,15000],             unlockLvl: 10, values: ['cheapest','selected','best'] },
+  sprinkler:  { name: 'Sprinkler',    maxLvl: 3, costs: [1000,5000,25000],            unlockLvl: 20, values: [0.25,0.5,1.0] },
+};
+
+const XP_TABLE = [];
+{ let xp = 100; for (let i = 0; i < MAX_LEVEL; i++) { XP_TABLE.push(Math.floor(xp)); xp *= 1.35; } }
+
+const PRESTIGE_COSTS = [];
+{ let cost = 10000; for (let i = 0; i < 30; i++) { PRESTIGE_COSTS.push(Math.floor(cost)); cost *= 4; } }
+
+const ACHIEVEMENTS = [
+  { id: 'first_harvest',  name: 'First Harvest',     desc: 'Harvest 1 crop',                reward: 'bonus', amount: 10,   check: s => s.allTimeHarvested >= 1 },
+  { id: 'green_thumb',    name: 'Green Thumb',        desc: 'Harvest 25 crops',              reward: 'income', amount: 0.05, check: s => s.allTimeHarvested >= 25 },
+  { id: 'farmer_joe',     name: 'Farmer Joe',         desc: 'Harvest 100 crops',             reward: 'income', amount: 0.10, check: s => s.allTimeHarvested >= 100 },
+  { id: 'crop_baron',     name: 'Crop Baron',         desc: 'Harvest 500 crops',             reward: 'income', amount: 0.15, check: s => s.allTimeHarvested >= 500 },
+  { id: 'legendary',      name: 'Legendary Farmer',   desc: 'Harvest 2,000 crops',           reward: 'income', amount: 0.25, check: s => s.allTimeHarvested >= 2000 },
+  { id: 'big_spender',    name: 'Big Spender',        desc: 'Spend $1,000 total',            reward: 'income', amount: 0.05, check: s => s.allTimeSpent >= 1000 },
+  { id: 'mogul',          name: 'Mogul',              desc: 'Spend $50,000 total',           reward: 'income', amount: 0.10, check: s => s.allTimeSpent >= 50000 },
+  { id: 'speed_demon',    name: 'Speed Demon',        desc: 'Max Speed Boost',               reward: 'speed', amount: 0.10, check: s => s.upgradeLevels.speed >= 5 },
+  { id: 'full_auto',      name: 'Full Auto',          desc: 'Auto-Harvest + Auto-Plant',     reward: 'income', amount: 0.10, check: s => s.upgradeLevels.autoharvest >= 1 && s.upgradeLevels.autoplant >= 1 },
+  { id: 'land_baron',     name: 'Land Baron',         desc: 'Max Farm Expand',               reward: 'income', amount: 0.10, check: s => s.upgradeLevels.expand >= 4 },
+  { id: 'star_power',     name: 'Star Power',         desc: 'Prestige once',                 reward: 'prestige', amount: 0.5, check: s => s.totalPrestiges >= 1 },
+  { id: 'constellation',  name: 'Constellation',      desc: 'Prestige 5 times',              reward: 'flat', amount: 1, check: s => s.totalPrestiges >= 5 },
+  { id: 'galaxy_brain',   name: 'Galaxy Brain',       desc: 'Prestige 10 times',             reward: 'cosmetic', amount: 0, check: s => s.totalPrestiges >= 10 },
+  { id: 'wheat_king',     name: 'Wheat King',         desc: 'Harvest 100 wheat',             reward: 'income', amount: 0.05, check: s => (s.cropHarvested.wheat||0) >= 100 },
+  { id: 'pumpkin_patch',  name: 'Pumpkin Patch',      desc: 'Harvest 50 pumpkins',           reward: 'income', amount: 0.05, check: s => (s.cropHarvested.pumpkin||0) >= 50 },
+  { id: 'exotic',         name: 'Exotic Collector',   desc: 'Harvest 1 of every crop',       reward: 'income', amount: 0.15, check: s => Object.keys(CROPS).every(k => (s.cropHarvested[k]||0) >= 1) },
+  { id: 'diamond_hands',  name: 'Diamond Hands',      desc: 'Harvest a Diamond Crop',        reward: 'income', amount: 0.20, check: s => (s.cropHarvested.diamond||0) >= 1 },
+  { id: 'millionaire',    name: 'Millionaire',        desc: 'Have $1,000,000 at once',       reward: 'income', amount: 0.25, check: s => s.highestMoney >= 1000000 },
+  { id: 'speed_run',      name: 'Speed Run',          desc: 'Reach Lv 10 in < 10 min',      reward: 'speed', amount: 0.10, check: s => s.level >= 10 && s.playTime < 600 },
+  // Combat achievements
+  { id: 'pest_control',   name: 'Pest Control',       desc: 'Kill 50 enemies',               reward: 'income', amount: 0.05, check: s => s.enemiesKilled >= 50 },
+  { id: 'exterminator',   name: 'Exterminator',       desc: 'Kill 500 enemies',              reward: 'income', amount: 0.15, check: s => s.enemiesKilled >= 500 },
+  { id: 'untouchable',    name: 'Untouchable',        desc: 'Survive 5 waves, 0 crops lost', reward: 'income', amount: 0.20, check: s => s.wavesNoCropLoss >= 5 },
+  { id: 'fort_knox',      name: 'Fort Knox',          desc: 'Upgrade to Iron Gate',          reward: 'income', amount: 0.10, check: s => s.fenceLevel >= 3 },
+  { id: 'tower_defense',  name: 'Tower Defense',      desc: 'Own 5+ towers at once',         reward: 'income', amount: 0.10, check: s => s.towerCount >= 5 },
+  { id: 'completionist',  name: 'The Completionist',  desc: 'Earn all other achievements',   reward: 'income', amount: 0.50, check: s => ACHIEVEMENTS.filter(a => a.id !== 'completionist').every(a => s.achievements.includes(a.id)) },
+];
+
+// ===== GAME STATE =====
+const game = {
+  money: 50, gridSize: 4, grid: [], selectedSeed: null,
+  level: 1, xp: 0, stars: 0,
+  upgradeLevels: { speed:0, autoharvest:0, expand:0, fertilizer:0, autoplant:0, sprinkler:0 },
+  achievements: [],
+  allTimeEarned: 0, allTimeSpent: 0, allTimeHarvested: 0, cropHarvested: {},
+  totalPrestiges: 0, playTime: 0, highestMoney: 50, fastestPrestige: Infinity, currentRunTime: 0,
+  // Combat state
+  enemies: [], projectiles: [], explosions: [],
+  fenceLevel: 0, fenceHP: [0,0,0,0], // top, right, bottom, left
+  abilityCooldowns: { lightning:0, freeze:0, harvestStorm:0, meteor:0 },
+  frozenUntil: 0,
+  interactionMode: 'plant', // 'plant', 'tower:type', 'lightning', 'sell'
+  selectedTower: null,
+  // Combat stats
+  enemiesKilled: 0, wavesCompleted: 0, wavesNoCropLoss: 0, cropsLostThisWave: 0,
+  lastSpawnTime: 0, lastWaveTime: 0, waveNumber: 0, towerCount: 0,
+};
+
+let lastTimestamp = 0, lastAutoAction = 0, lastSave = 0, lastSecond = 0;
+let achievementQueue = [];
+let waveBannerTimeout = null;
+
+const canvas = document.getElementById('farm');
+const ctx = canvas.getContext('2d');
+
+// ===== HELPERS =====
+function formatNum(n) {
+  if (n >= 1e9) return (n/1e9).toFixed(1)+'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if (n >= 1e4) return (n/1e3).toFixed(1)+'K';
+  return Math.floor(n).toLocaleString();
+}
+function formatTime(s) {
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sc = Math.floor(s%60);
+  return h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(sc).padStart(2,'0')}` : `${m}:${String(sc).padStart(2,'0')}`;
+}
+function showMessage(msg) { document.getElementById('message').textContent = msg; }
+function spendMoney(n) { game.money -= n; game.allTimeSpent += n; }
+function farmOrigin() { return FENCE_PAD; }
+function tileToPixel(r, c) {
+  const o = farmOrigin();
+  return { x: o + TILE_GAP + c * (TILE_SIZE + TILE_GAP), y: o + TILE_GAP + r * (TILE_SIZE + TILE_GAP) };
+}
+function tileCenterPixel(r, c) {
+  const p = tileToPixel(r, c);
+  return { x: p.x + TILE_SIZE/2, y: p.y + TILE_SIZE/2 };
+}
+function dist(x1,y1,x2,y2) { return Math.sqrt((x2-x1)**2 + (y2-y1)**2); }
+
+// ===== INIT =====
+function initGrid() {
+  game.grid = [];
+  for (let r = 0; r < game.gridSize; r++) {
+    game.grid[r] = [];
+    for (let c = 0; c < game.gridSize; c++)
+      game.grid[r][c] = { state: 'empty', crop: null, plantedAt: 0, growTime: 0, towerType: null, lastFired: 0 };
+  }
+}
+function resizeCanvas() {
+  const inner = game.gridSize * (TILE_SIZE + TILE_GAP) + TILE_GAP;
+  canvas.width = inner + FENCE_PAD * 2;
+  canvas.height = inner + FENCE_PAD * 2;
+}
+function getMaxFenceHP() { return FENCE_TIERS[game.fenceLevel].hp; }
+function getTowerCount() {
+  let n = 0;
+  for (let r = 0; r < game.gridSize; r++)
+    for (let c = 0; c < game.gridSize; c++)
+      if (game.grid[r][c].state === 'tower') n++;
+  game.towerCount = n;
+  return n;
+}
+
+// ===== MULTIPLIERS =====
+function getSpeedMultiplier() {
+  let m = 1;
+  const lvl = game.upgradeLevels.speed;
+  if (lvl > 0) m = UPGRADES.speed.values[lvl-1];
+  const sp = game.upgradeLevels.sprinkler;
+  if (sp > 0) m *= (1 + UPGRADES.sprinkler.values[sp-1]);
+  let achSpeed = 0;
+  if (game.achievements.includes('speed_demon')) achSpeed += 0.10;
+  if (game.achievements.includes('speed_run')) achSpeed += 0.10;
+  m *= (1 + achSpeed);
+  return m;
+}
+function getIncomeMultiplier() {
+  let m = 1;
+  m *= Math.pow(1.5, game.stars);
+  if (game.achievements.includes('constellation')) m += 1;
+  const fLvl = game.upgradeLevels.fertilizer;
+  if (fLvl > 0) m *= UPGRADES.fertilizer.values[fLvl-1];
+  let achIncome = 0;
+  ACHIEVEMENTS.forEach(a => { if (a.reward === 'income' && game.achievements.includes(a.id)) achIncome += a.amount; });
+  m *= (1 + achIncome);
+  return m;
+}
+function getEnemyHPMult() { return 1 + game.stars * 0.2; }
+
+// ===== XP & LEVEL =====
+function addXP(amount) {
+  if (game.level >= MAX_LEVEL) return;
+  game.xp += amount;
+  while (game.level < MAX_LEVEL && game.xp >= XP_TABLE[game.level-1]) {
+    game.xp -= XP_TABLE[game.level-1];
+    game.level++;
+    showMessage(`LEVEL UP! Level ${game.level}!`);
+  }
+  if (game.level >= MAX_LEVEL) game.xp = 0;
+}
+
+// ===== HARVEST =====
+function harvestTile(r, c) {
+  const tile = game.grid[r][c];
+  if (tile.state !== 'mature') return;
+  const crop = CROPS[tile.crop];
+  const income = Math.floor(crop.value * getIncomeMultiplier());
+  if (game.achievements.includes('first_harvest') && game.allTimeHarvested === 0) game.money += 10;
+  game.money += income;
+  game.allTimeEarned += income;
+  game.allTimeHarvested++;
+  game.cropHarvested[tile.crop] = (game.cropHarvested[tile.crop]||0) + 1;
+  if (game.money > game.highestMoney) game.highestMoney = game.money;
+  addXP(Math.ceil(crop.value / 2));
+  tile.state = 'empty'; tile.crop = null;
+  showMessage(`Harvested ${crop.name}! +$${formatNum(income)}`);
+}
+
+// ===== AUTO SYSTEMS =====
+function doAutoActions() {
+  const ahLvl = game.upgradeLevels.autoharvest;
+  if (ahLvl > 0) {
+    for (let r = 0; r < game.gridSize; r++)
+      for (let c = 0; c < game.gridSize; c++)
+        if (game.grid[r][c].state === 'mature') harvestTile(r, c);
+  }
+  const apLvl = game.upgradeLevels.autoplant;
+  if (apLvl > 0) {
+    let seedType = null;
+    if (apLvl === 1) seedType = Object.keys(CROPS).filter(k => CROPS[k].unlock <= game.level && game.money >= CROPS[k].cost).sort((a,b) => CROPS[a].cost-CROPS[b].cost)[0];
+    else if (apLvl === 2) { seedType = game.selectedSeed; if (seedType && game.money < CROPS[seedType].cost) seedType = null; }
+    else if (apLvl === 3) seedType = Object.keys(CROPS).filter(k => CROPS[k].unlock <= game.level && game.money >= CROPS[k].cost).sort((a,b) => CROPS[b].value-CROPS[a].value)[0];
+    if (seedType) {
+      for (let r = 0; r < game.gridSize; r++)
+        for (let c = 0; c < game.gridSize; c++)
+          if (game.grid[r][c].state === 'empty' && game.money >= CROPS[seedType].cost) {
+            spendMoney(CROPS[seedType].cost);
+            const t = game.grid[r][c];
+            t.state = 'growing'; t.crop = seedType; t.plantedAt = Date.now(); t.growTime = CROPS[seedType].growTime;
+          }
+    }
+  }
+}
+
+// ===== PRESTIGE =====
+function getPrestigeCost() { return PRESTIGE_COSTS[Math.min(game.stars, PRESTIGE_COSTS.length-1)]; }
+function doPrestige() {
+  if (game.money < getPrestigeCost()) return;
+  if (!confirm('Prestige for a Star? Resets money, farm, upgrades, towers, fences. Keeps Stars, Level, XP, Achievements.')) return;
+  game.stars++; game.totalPrestiges++;
+  if (game.currentRunTime < game.fastestPrestige) game.fastestPrestige = game.currentRunTime;
+  game.money = 50; game.gridSize = 4; game.currentRunTime = 0; game.selectedSeed = null;
+  game.upgradeLevels = { speed:0, autoharvest:0, expand:0, fertilizer:0, autoplant:0, sprinkler:0 };
+  game.enemies = []; game.projectiles = []; game.explosions = [];
+  game.fenceLevel = 0; game.fenceHP = [0,0,0,0];
+  game.interactionMode = 'plant'; game.selectedTower = null;
+  game.lastSpawnTime = 0; game.lastWaveTime = 0; game.waveNumber = 0;
+  initGrid(); resizeCanvas(); buildUI(); saveGame();
+  showMessage(`PRESTIGE! ${game.stars} Star(s)!`);
+}
+
+// ===== UPGRADES =====
+function buyUpgrade(key) {
+  const upg = UPGRADES[key], lvl = game.upgradeLevels[key];
+  if (lvl >= upg.maxLvl || game.level < upg.unlockLvl) return;
+  if (game.money < upg.costs[lvl]) return;
+  spendMoney(upg.costs[lvl]); game.upgradeLevels[key]++;
+  if (key === 'expand') {
+    const oldGrid = game.grid, oldSize = game.gridSize;
+    game.gridSize = UPGRADES.expand.values[game.upgradeLevels.expand-1];
+    initGrid();
+    for (let r = 0; r < oldSize; r++) for (let c = 0; c < oldSize; c++) game.grid[r][c] = oldGrid[r][c];
+    resizeCanvas();
+  }
+  buildUI(); saveGame();
+}
+
+// ===== ENEMY SYSTEM =====
+function getSpawnInterval() {
+  const base = Math.max(5, 15 - game.level * 0.5);
+  let cropCount = 0;
+  for (let r = 0; r < game.gridSize; r++)
+    for (let c = 0; c < game.gridSize; c++)
+      if (game.grid[r][c].state === 'growing' || game.grid[r][c].state === 'mature') cropCount++;
+  const cropFactor = Math.max(0.5, 1 - cropCount * 0.03);
+  return base * cropFactor * 1000;
+}
+
+function getEligibleEnemyTypes() {
+  return Object.keys(ENEMY_TYPES).filter(k => ENEMY_TYPES[k].unlock <= game.level);
+}
+
+function spawnEnemy(type) {
+  const et = ENEMY_TYPES[type];
+  const side = Math.floor(Math.random() * 4); // 0=top,1=right,2=bottom,3=left
+  let x, y;
+  const inner = game.gridSize * (TILE_SIZE + TILE_GAP) + TILE_GAP;
+  const total = inner + FENCE_PAD * 2;
+  if (side === 0) { x = Math.random() * total; y = 0; }
+  else if (side === 1) { x = total; y = Math.random() * total; }
+  else if (side === 2) { x = Math.random() * total; y = total; }
+  else { x = 0; y = Math.random() * total; }
+
+  game.enemies.push({
+    type, x, y, hp: Math.ceil(et.hp * getEnemyHPMult()), maxHp: Math.ceil(et.hp * getEnemyHPMult()),
+    speed: et.speed, eatsLeft: et.eats, spawnSide: side,
+    pastFence: game.fenceLevel === 0, attackingFence: false,
+    flashUntil: 0, spawnTime: Date.now(), frame: 0,
+    slowUntil: 0,
+  });
+}
+
+function spawnRandomEnemy() {
+  const types = getEligibleEnemyTypes();
+  if (types.length === 0) return;
+  // Weight toward tougher enemies at higher levels
+  const weights = types.map(t => 1 + (game.level - ENEMY_TYPES[t].unlock) * 0.3);
+  const total = weights.reduce((a,b) => a+b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < types.length; i++) {
+    r -= weights[i];
+    if (r <= 0) { spawnEnemy(types[i]); return; }
+  }
+  spawnEnemy(types[types.length-1]);
+}
+
+function triggerWave() {
+  const eligible = WAVES.filter(w => ENEMY_TYPES[w.type].unlock <= game.level);
+  if (eligible.length === 0) return;
+  const wave = eligible[Math.floor(Math.random() * eligible.length)];
+  const count = wave.min + Math.floor(Math.random() * (wave.max - wave.min + 1));
+  // Scale with level + stars
+  const extra = Math.floor(game.level / 10) + game.stars;
+  for (let i = 0; i < count + extra; i++) setTimeout(() => spawnEnemy(wave.type), i * 300);
+  game.waveNumber++;
+  game.cropsLostThisWave = 0;
+  // Show banner
+  const banner = document.getElementById('wave-banner');
+  banner.textContent = `WAVE ${game.waveNumber}: ${wave.name}`;
+  banner.style.display = 'block';
+  clearTimeout(waveBannerTimeout);
+  waveBannerTimeout = setTimeout(() => { banner.style.display = 'none'; }, 2500);
+}
+
+function findNearestCrop(ex, ey) {
+  let best = null, bestDist = Infinity;
+  for (let r = 0; r < game.gridSize; r++) {
+    for (let c = 0; c < game.gridSize; c++) {
+      const s = game.grid[r][c].state;
+      if (s === 'growing' || s === 'mature') {
+        const p = tileCenterPixel(r, c);
+        const d = dist(ex, ey, p.x, p.y);
+        if (d < bestDist) { bestDist = d; best = { r, c, x: p.x, y: p.y }; }
+      }
+    }
+  }
+  return best;
+}
+
+function updateEnemies(dt) {
+  const now = Date.now();
+  const frozen = now < game.frozenUntil;
+  const inner = game.gridSize * (TILE_SIZE + TILE_GAP) + TILE_GAP;
+
+  for (let i = game.enemies.length - 1; i >= 0; i--) {
+    const e = game.enemies[i];
+    if (frozen || now < e.slowUntil) {
+      if (frozen) continue;
+      // Slowed — half speed
+    }
+
+    const speedMod = (now < e.slowUntil) ? 0.5 : 1;
+    if (frozen) continue;
+
+    // Check fence collision
+    if (!e.pastFence && game.fenceLevel > 0) {
+      const fenceEdge = FENCE_PAD;
+      const fenceInner = FENCE_PAD + inner;
+      const nearFence = (
+        (e.spawnSide === 0 && e.y >= fenceEdge - 4) ||
+        (e.spawnSide === 1 && e.x <= fenceInner + 4) ||
+        (e.spawnSide === 2 && e.y <= fenceInner + 4) ||
+        (e.spawnSide === 3 && e.x >= fenceEdge - 4)
+      );
+      if (nearFence) {
+        if (game.fenceHP[e.spawnSide] > 0) {
+          e.attackingFence = true;
+          game.fenceHP[e.spawnSide] -= dt * 3 * (ENEMY_TYPES[e.type].eats);
+          if (game.fenceHP[e.spawnSide] <= 0) {
+            game.fenceHP[e.spawnSide] = 0;
+            e.pastFence = true; e.attackingFence = false;
+          }
+          continue;
+        } else {
+          e.pastFence = true; e.attackingFence = false;
+        }
+      }
+    }
+
+    // Find target
+    const target = findNearestCrop(e.x, e.y);
+    if (!target) {
+      // Wander away
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      const dx = e.x - cx, dy = e.y - cy;
+      const len = Math.sqrt(dx*dx+dy*dy) || 1;
+      e.x += (dx/len) * e.speed * speedMod * dt;
+      e.y += (dy/len) * e.speed * speedMod * dt;
+      if (e.x < -30 || e.x > canvas.width+30 || e.y < -30 || e.y > canvas.height+30) {
+        game.enemies.splice(i, 1);
+      }
+      continue;
+    }
+
+    // Move toward target
+    const dx = target.x - e.x, dy = target.y - e.y;
+    const d = Math.sqrt(dx*dx+dy*dy) || 1;
+    e.x += (dx/d) * e.speed * speedMod * dt;
+    e.y += (dy/d) * e.speed * speedMod * dt;
+
+    // Check if reached crop
+    if (d < TILE_SIZE * 0.4) {
+      // Eat the crop
+      const tile = game.grid[target.r][target.c];
+      if (tile.state === 'growing' || tile.state === 'mature') {
+        tile.state = 'empty'; tile.crop = null;
+        e.eatsLeft--;
+        game.cropsLostThisWave++;
+        showMessage(`A ${ENEMY_TYPES[e.type].name} ate your crop!`);
+      }
+      if (e.eatsLeft <= 0) {
+        game.enemies.splice(i, 1);
+      }
+    }
+
+    // Timeout — leave after 30s
+    if (now - e.spawnTime > 30000) game.enemies.splice(i, 1);
+  }
+}
+
+function killEnemy(idx) {
+  const e = game.enemies[idx];
+  const et = ENEMY_TYPES[e.type];
+  game.money += et.reward; game.allTimeEarned += et.reward;
+  game.enemiesKilled++;
+  addXP(Math.ceil(et.hp / 2));
+  // Explosion
+  game.explosions.push({ x: e.x, y: e.y, time: Date.now(), color: '#ff6030' });
+  game.enemies.splice(idx, 1);
+}
+
+// ===== TOWER COMBAT =====
+function updateTowers(now) {
+  if (game.enemies.length === 0) return;
+  const tileRange = TILE_SIZE + TILE_GAP;
+
+  for (let r = 0; r < game.gridSize; r++) {
+    for (let c = 0; c < game.gridSize; c++) {
+      const tile = game.grid[r][c];
+      if (tile.state !== 'tower') continue;
+      const tw = TOWERS[tile.towerType];
+      if (now - tile.lastFired < tw.rate) continue;
+
+      const tc = tileCenterPixel(r, c);
+      const range = tw.range * tileRange;
+
+      // Find closest enemy in range
+      let bestIdx = -1, bestDist = Infinity;
+      for (let i = 0; i < game.enemies.length; i++) {
+        const e = game.enemies[i];
+        const d = dist(tc.x, tc.y, e.x, e.y);
+        if (d <= range && d < bestDist) { bestDist = d; bestIdx = i; }
+      }
+      if (bestIdx === -1) continue;
+
+      tile.lastFired = now;
+      const target = game.enemies[bestIdx];
+
+      // Apply damage
+      target.hp -= tw.damage;
+      target.flashUntil = now + 100;
+      if (tw.special === 'slow') target.slowUntil = Math.max(target.slowUntil, now + 2000);
+
+      // Projectile visual
+      game.projectiles.push({ x1: tc.x, y1: tc.y, x2: target.x, y2: target.y, time: now, color: tw.color });
+
+      // Splash damage
+      if (tw.special === 'splash') {
+        for (let j = 0; j < game.enemies.length; j++) {
+          if (j === bestIdx) continue;
+          if (dist(target.x, target.y, game.enemies[j].x, game.enemies[j].y) < tileRange) {
+            game.enemies[j].hp -= Math.floor(tw.damage * 0.5);
+            game.enemies[j].flashUntil = now + 100;
+          }
+        }
+      }
+      // Chain damage
+      if (tw.special === 'chain') {
+        let lastX = target.x, lastY = target.y;
+        let hit = new Set([bestIdx]);
+        for (let ch = 0; ch < 3; ch++) {
+          let chainIdx = -1, chainDist = Infinity;
+          for (let j = 0; j < game.enemies.length; j++) {
+            if (hit.has(j)) continue;
+            const d = dist(lastX, lastY, game.enemies[j].x, game.enemies[j].y);
+            if (d < tileRange * 2 && d < chainDist) { chainDist = d; chainIdx = j; }
+          }
+          if (chainIdx === -1) break;
+          hit.add(chainIdx);
+          game.enemies[chainIdx].hp -= Math.floor(tw.damage * 0.6);
+          game.enemies[chainIdx].flashUntil = now + 100;
+          game.projectiles.push({ x1: lastX, y1: lastY, x2: game.enemies[chainIdx].x, y2: game.enemies[chainIdx].y, time: now, color: '#80e0ff' });
+          lastX = game.enemies[chainIdx].x; lastY = game.enemies[chainIdx].y;
+        }
+      }
+
+      // Check kills
+      for (let j = game.enemies.length - 1; j >= 0; j--) {
+        if (game.enemies[j].hp <= 0) killEnemy(j);
+      }
+    }
+  }
+}
+
+// ===== FENCE =====
+function buyFence(level) {
+  if (game.fenceLevel >= level) return;
+  const tier = FENCE_TIERS[level];
+  if (game.money < tier.cost) return;
+  spendMoney(tier.cost);
+  game.fenceLevel = level;
+  for (let i = 0; i < 4; i++) game.fenceHP[i] = tier.hp;
+  buildUI();
+}
+function repairFence() {
+  if (game.fenceLevel === 0) return;
+  const max = getMaxFenceHP();
+  const missing = game.fenceHP.reduce((s,hp) => s + (max - hp), 0);
+  if (missing === 0) return;
+  const cost = Math.ceil(missing * 0.5);
+  if (game.money < cost) return;
+  spendMoney(cost);
+  for (let i = 0; i < 4; i++) game.fenceHP[i] = max;
+  showMessage('Fence repaired!');
+}
+function fenceAutoRepair(dt) {
+  if (game.fenceLevel === 0) return;
+  const max = getMaxFenceHP();
+  for (let i = 0; i < 4; i++) {
+    if (game.fenceHP[i] < max) game.fenceHP[i] = Math.min(max, game.fenceHP[i] + dt * 0.2);
+  }
+}
+
+// ===== ABILITIES =====
+function activateAbility(key) {
+  const ab = ABILITIES[key];
+  if (game.level < ab.unlock) return;
+  const now = Date.now();
+  if (now < game.abilityCooldowns[key]) return;
+  if (game.money < ab.cost) { showMessage(`Need $${ab.cost}!`); return; }
+
+  if (key === 'lightning') {
+    game.interactionMode = 'lightning';
+    showMessage('Click an enemy to zap!');
+    return;
+  }
+
+  spendMoney(ab.cost);
+  game.abilityCooldowns[key] = now + ab.cd;
+
+  if (key === 'freeze') {
+    game.frozenUntil = now + ab.duration;
+    showMessage('All enemies frozen!');
+    game.explosions.push({ x: canvas.width/2, y: canvas.height/2, time: now, color: '#80c0ff' });
+  } else if (key === 'harvestStorm') {
+    let count = 0;
+    for (let r = 0; r < game.gridSize; r++)
+      for (let c = 0; c < game.gridSize; c++)
+        if (game.grid[r][c].state === 'mature') { harvestTile(r, c); count++; }
+    showMessage(`Harvest Storm! ${count} crops collected!`);
+  } else if (key === 'meteor') {
+    for (let i = game.enemies.length - 1; i >= 0; i--) {
+      game.enemies[i].hp -= ab.dmg;
+      game.enemies[i].flashUntil = Date.now() + 200;
+      game.explosions.push({ x: game.enemies[i].x, y: game.enemies[i].y, time: now, color: '#ff4020' });
+      if (game.enemies[i].hp <= 0) killEnemy(i);
+    }
+    showMessage('METEOR STRIKE!');
+  }
+}
+
+// ===== ACHIEVEMENTS =====
+function checkAchievements() {
+  getTowerCount();
+  const stats = { ...game, upgradeLevels: game.upgradeLevels, cropHarvested: game.cropHarvested };
+  ACHIEVEMENTS.forEach(a => {
+    if (!game.achievements.includes(a.id) && a.check(stats)) {
+      game.achievements.push(a.id);
+      achievementQueue.push(a);
+      if (a.reward === 'bonus') game.money += a.amount;
+    }
+  });
+}
+
+let popupTimeout = null;
+function showAchievementPopup() {
+  if (achievementQueue.length === 0) return;
+  const a = achievementQueue.shift();
+  document.getElementById('popup-text').textContent = a.name;
+  document.getElementById('achievement-popup').classList.add('show');
+  clearTimeout(popupTimeout);
+  popupTimeout = setTimeout(() => {
+    document.getElementById('achievement-popup').classList.remove('show');
+    setTimeout(showAchievementPopup, 300);
+  }, 2500);
+}
+
+// ===== DRAWING =====
+function P(x,y,s,c) { ctx.fillStyle = c; ctx.fillRect(x,y,s,s); } // pixel shorthand
+
+function drawEmptyPlot(x, y) {
+  ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = '#4a2a10'; ctx.fillRect(x+5, y+10+i*16, TILE_SIZE-10, 5); }
+  ctx.fillStyle = '#6a4a2a'; ctx.fillRect(x+28, y+20, 8, 18); ctx.fillRect(x+22, y+28, 20, 6);
+}
+
+function drawSeedStage(x, y) {
+  ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = '#4a2a10'; ctx.fillRect(x+5, y+10+i*16, TILE_SIZE-10, 5); }
+  P(x+18,y+40,4,'#8a6a3a'); P(x+32,y+36,4,'#8a6a3a'); P(x+44,y+42,4,'#8a6a3a');
+}
+
+function drawSproutStage(x, y) {
+  ctx.fillStyle = '#4a3010'; ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+  ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x, y+44, TILE_SIZE, 20);
+  [[14,34],[30,30],[46,36]].forEach(([px,py]) => {
+    P(x+px,y+py,4,'#4a8a30'); P(x+px,y+py+4,4,'#4a8a30');
+    P(x+px-4,y+py,4,'#6aaa40'); P(x+px+4,y+py,4,'#6aaa40');
+  });
+}
+
+function drawMatureCrop(x, y, cropType) {
+  const p = 4;
+  const gold = game.achievements.includes('galaxy_brain');
+  if (gold) { ctx.fillStyle = '#f0c030'; ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE); ctx.fillStyle = '#3a5a1a'; ctx.fillRect(x+2,y+2,TILE_SIZE-4,TILE_SIZE-4); }
+  else { ctx.fillStyle = '#3a5a1a'; ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE); }
+  ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x,y+46,TILE_SIZE,18);
+
+  if (cropType === 'wheat') {
+    [12,22,32,42,50].forEach(sx => {
+      for (let i=0;i<4;i++) P(x+sx,y+26+i*p,p,'#8aaa40');
+      P(x+sx-p,y+18,p,'#d4a030'); P(x+sx,y+14,p,'#d4a030'); P(x+sx,y+18,p,'#e8b830'); P(x+sx+p,y+18,p,'#d4a030');
+    });
+  } else if (cropType === 'carrot') {
+    [16,32,46].forEach(cx => {
+      P(x+cx,y+16,p,'#6acc40'); P(x+cx-p,y+20,p,'#4aaa30'); P(x+cx+p,y+20,p,'#4aaa30');
+      P(x+cx,y+24,p,'#e07020'); P(x+cx,y+28,p,'#e88030'); P(x+cx,y+32,p,'#d06018'); P(x+cx,y+36,p,'#c05010');
+    });
+  } else if (cropType === 'pumpkin') {
+    const cx=x+16,cy=y+20; P(cx+10,cy-8,p,'#4a8a30'); P(cx+10,cy-4,p,'#4a8a30');
+    for(let pr=0;pr<4;pr++) for(let pc=0;pc<5;pc++) P(cx+pc*p,cy+pr*p,p,pc===2?'#e8a030':'#d08020');
+    for(let pc=1;pc<4;pc++) P(cx+pc*p,cy+4*p,p,'#c07018');
+  } else if (cropType === 'tomato') {
+    [16,32,46].forEach(cx => {
+      P(x+cx,y+16,p,'#4a8a30'); P(x+cx-p,y+14,p,'#6aaa40'); P(x+cx+p,y+14,p,'#6aaa40');
+      for(let pr=0;pr<3;pr++) for(let pc=-1;pc<=1;pc++) P(x+cx+pc*p,y+20+pr*p,p,pr===1?'#ff3030':'#e02020');
+      P(x+cx,y+20+3*p,p,'#c01818');
+    });
+  } else if (cropType === 'sunflower') {
+    [20,40].forEach(sx => {
+      for(let i=0;i<4;i++) P(x+sx,y+26+i*p,p,'#4a8a30');
+      [[-2,-1],[-1,-2],[0,-2],[1,-2],[2,-1],[2,0],[2,1],[1,2],[-1,2],[-2,1],[-2,0],[0,2]].forEach(([dx,dy]) => P(x+sx+dx*p,y+12+dy*p,p,'#f0d020'));
+      P(x+sx-p,y+12,p,'#8a5a10'); P(x+sx,y+12,p,'#6a4a08'); P(x+sx+p,y+12,p,'#8a5a10');
+    });
+  } else if (cropType === 'goldenwheat') {
+    [10,20,30,40,50].forEach(sx => {
+      for(let i=0;i<4;i++) P(x+sx,y+26+i*p,p,'#c0a030');
+      P(x+sx-p,y+16,p,'#f0c040'); P(x+sx,y+12,p,'#ffe060'); P(x+sx,y+16,p,'#f0d050'); P(x+sx+p,y+16,p,'#f0c040');
+    });
+  } else if (cropType === 'dragonfruit') {
+    const cx=x+18,cy=y+16; P(cx+8,cy-4,p,'#40c040'); P(cx+4,cy-8,p,'#60e060'); P(cx+12,cy-8,p,'#60e060');
+    for(let pr=0;pr<4;pr++) for(let pc=0;pc<5;pc++) P(cx+pc*p,cy+pr*p,p,(pr+pc)%2===0?'#e040a0':'#d03090');
+    P(cx+4,cy+4,2,'#fff'); P(cx+12,cy+8,2,'#fff');
+  } else if (cropType === 'diamond') {
+    const cx=x+20,cy=y+12; const d=['#80e0f0','#60c8e0','#a0f0ff','#40b0d0'];
+    P(cx+8,cy,p,d[2]); P(cx+4,cy+p,p,d[0]); P(cx+8,cy+p,p,d[2]); P(cx+12,cy+p,p,d[0]);
+    P(cx,cy+2*p,p,d[1]); P(cx+4,cy+2*p,p,d[0]); P(cx+8,cy+2*p,p,d[2]); P(cx+12,cy+2*p,p,d[0]); P(cx+16,cy+2*p,p,d[1]);
+    P(cx+4,cy+3*p,p,d[3]); P(cx+8,cy+3*p,p,d[0]); P(cx+12,cy+3*p,p,d[3]); P(cx+8,cy+4*p,p,d[3]);
+    P(cx+8,cy+5*p,p,'#4a8a30'); P(cx+8,cy+6*p,p,'#4a8a30');
+  }
+  // Sparkle
+  if (Date.now()%1000 < 500) { P(x+4,y+4,2,'#ffffaa'); P(x+TILE_SIZE-8,y+8,2,'#ffffaa'); }
+}
+
+function drawTower(x, y, type) {
+  const tw = TOWERS[type];
+  ctx.fillStyle = '#3a3020'; ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+  ctx.fillStyle = '#2a2010'; ctx.fillRect(x,y+TILE_SIZE-8,TILE_SIZE,8);
+
+  const cx = x + TILE_SIZE/2, cy = y + TILE_SIZE/2;
+  if (type === 'scarecrow') {
+    // Post
+    ctx.fillStyle = '#6a4a20'; ctx.fillRect(cx-2,cy-14,4,28);
+    ctx.fillRect(cx-12,cy-8,24,4); // arms
+    // Hat
+    ctx.fillStyle = '#4a3010'; ctx.fillRect(cx-8,cy-20,16,6);
+    ctx.fillRect(cx-4,cy-24,8,4);
+    // Head
+    ctx.fillStyle = '#c0a060'; ctx.fillRect(cx-4,cy-14,8,8);
+    P(cx-2,cy-12,2,'#2a2a2a'); P(cx+2,cy-12,2,'#2a2a2a');
+  } else if (type === 'slingshot') {
+    ctx.fillStyle = '#6a4a20'; ctx.fillRect(cx-6,cy-10,4,22); ctx.fillRect(cx+2,cy-10,4,22);
+    ctx.fillStyle = '#8a4a20'; ctx.fillRect(cx-8,cy-14,4,6); ctx.fillRect(cx+4,cy-14,4,6);
+    ctx.fillStyle = '#a06030'; ctx.fillRect(cx-8,cy-14,20,2); // band
+    P(cx-1,cy-4,6,'#4a3a2a'); // stone
+  } else if (type === 'guarddog') {
+    ctx.fillStyle = '#b08040';
+    ctx.fillRect(cx-8,cy-4,16,10); // body
+    ctx.fillRect(cx-12,cy-8,8,8); // head
+    P(cx-12,cy-8,3,'#8a6030'); P(cx-6,cy-8,3,'#8a6030'); // ears
+    P(cx-10,cy-4,2,'#2a2a2a'); // eye
+    ctx.fillStyle = '#906830';
+    ctx.fillRect(cx-6,cy+6,4,6); ctx.fillRect(cx+4,cy+6,4,6); // legs
+    ctx.fillRect(cx+8,cy-2,6,3); // tail
+  } else if (type === 'cannon') {
+    ctx.fillStyle = '#4a4a4a'; ctx.fillRect(cx-10,cy,20,8); // base
+    ctx.fillStyle = '#3a3a3a'; ctx.fillRect(cx-4,cy-12,8,14); // barrel
+    ctx.fillStyle = '#5a5a5a'; ctx.fillRect(cx-6,cy-2,12,4); // mount
+    P(cx-2,cy-14,4,'#2a2a2a'); // bore
+    // Wheels
+    ctx.fillStyle = '#6a5a3a'; ctx.fillRect(cx-12,cy+4,6,6); ctx.fillRect(cx+6,cy+4,6,6);
+  } else if (type === 'tesla') {
+    ctx.fillStyle = '#3a4a5a'; ctx.fillRect(cx-3,cy-16,6,28); // pole
+    ctx.fillStyle = '#60c0f0'; ctx.fillRect(cx-8,cy-18,16,4); // coil top
+    ctx.fillRect(cx-6,cy-12,12,3); // coil mid
+    // Spark
+    if (Date.now()%400 < 200) {
+      ctx.fillStyle = '#a0e0ff'; ctx.fillRect(cx-10,cy-16,2,2); ctx.fillRect(cx+8,cy-14,2,2);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(cx-1,cy-20,2,2);
+    }
+    ctx.fillStyle = '#4a5a6a'; ctx.fillRect(cx-6,cy+6,12,6); // base
+  }
+  // Label
+  ctx.fillStyle = '#e0d0a0'; ctx.font = '8px monospace'; ctx.textAlign = 'center';
+  ctx.fillText(tw.name.split(' ')[0], cx, y+TILE_SIZE-1);
+}
+
+function drawFence() {
+  if (game.fenceLevel === 0) return;
+  const tier = FENCE_TIERS[game.fenceLevel];
+  const inner = game.gridSize * (TILE_SIZE + TILE_GAP) + TILE_GAP;
+  const pad = FENCE_PAD;
+
+  for (let side = 0; side < 4; side++) {
+    const hp = game.fenceHP[side];
+    const maxHp = tier.hp;
+    const ratio = hp / maxHp;
+    const color = ratio > 0.5 ? tier.color : tier.crackColor;
+
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.3 + 0.7 * ratio;
+    if (side === 0) ctx.fillRect(pad, pad-6, inner, 6);        // top
+    else if (side === 1) ctx.fillRect(pad+inner, pad, 6, inner); // right
+    else if (side === 2) ctx.fillRect(pad, pad+inner, inner, 6); // bottom
+    else ctx.fillRect(pad-6, pad, 6, inner);                     // left
+    ctx.globalAlpha = 1;
+
+    // HP bar
+    ctx.fillStyle = '#2a0a0a';
+    if (side === 0 || side === 2) {
+      const by = side === 0 ? pad-10 : pad+inner+6;
+      ctx.fillRect(pad, by, inner, 3);
+      ctx.fillStyle = ratio > 0.5 ? '#50a850' : ratio > 0.2 ? '#c0a030' : '#c03030';
+      ctx.fillRect(pad, by, inner * ratio, 3);
+    } else {
+      const bx = side === 1 ? pad+inner+6 : pad-10;
+      ctx.fillRect(bx, pad, 3, inner);
+      ctx.fillStyle = ratio > 0.5 ? '#50a850' : ratio > 0.2 ? '#c0a030' : '#c03030';
+      ctx.fillRect(bx, pad, 3, inner * ratio);
+    }
+  }
+}
+
+function drawEnemies(now) {
+  const frozen = now < game.frozenUntil;
+  game.enemies.forEach(e => {
+    const et = ENEMY_TYPES[e.type];
+    const flash = now < e.flashUntil;
+    const s = et.size;
+    const frame = Math.floor(now / 300) % 2;
+
+    if (flash) ctx.fillStyle = '#ffffff';
+    else if (frozen) ctx.fillStyle = '#80c0ff';
+    else ctx.fillStyle = et.color;
+
+    // Body
+    if (e.type === 'crow') {
+      ctx.fillRect(e.x-5,e.y-3,10,6);
+      ctx.fillRect(e.x-8-frame*2,e.y-5+frame,4,4); // wing L
+      ctx.fillRect(e.x+4+frame*2,e.y-5+frame,4,4); // wing R
+      if (!flash) { P(e.x+3,e.y-1,2,'#f0c030'); } // beak
+      P(e.x-3,e.y-2,2,flash?'#fff':'#ff4040'); // eye
+    } else if (e.type === 'rabbit') {
+      ctx.fillRect(e.x-5,e.y-3-frame*2,10,8+frame*2);
+      if (!flash) ctx.fillStyle = '#c09060';
+      ctx.fillRect(e.x-3,e.y-8-frame,3,5); ctx.fillRect(e.x+1,e.y-8-frame,3,5); // ears
+      P(e.x-2,e.y-1,2,flash?'#fff':'#ff4040');
+      P(e.x,e.y+4,3,flash?'#fff':'#ffffff'); // tail
+    } else if (e.type === 'mole') {
+      ctx.fillRect(e.x-6,e.y-2,12,8);
+      ctx.fillRect(e.x-4,e.y-5,8,4); // head
+      P(e.x-2,e.y-4,2,flash?'#fff':'#1a1a1a'); P(e.x+2,e.y-4,2,flash?'#fff':'#1a1a1a');
+      P(e.x,e.y-2,2,flash?'#fff':'#ff8080'); // nose
+    } else if (e.type === 'locust') {
+      // Swarm — scattered dots
+      for (let i = 0; i < 8; i++) {
+        const ox = Math.sin(now*0.005+i*2)*6;
+        const oy = Math.cos(now*0.007+i*3)*6;
+        ctx.fillRect(e.x+ox-1, e.y+oy-1, 3, 3);
+      }
+    } else if (e.type === 'boar') {
+      ctx.fillRect(e.x-8,e.y-5,16,12);
+      ctx.fillRect(e.x-12,e.y-4,6,8); // head
+      if (!flash) ctx.fillStyle = '#4a2a1a';
+      ctx.fillRect(e.x-14,e.y-2,3,3); // snout
+      P(e.x-10,e.y-3,2,flash?'#fff':'#ff4040');
+      // Tusks
+      if (!flash) { ctx.fillStyle = '#e0e0c0'; ctx.fillRect(e.x-14,e.y-5,2,3); ctx.fillRect(e.x-14,e.y+2,2,3); }
+    }
+
+    // HP bar
+    if (e.hp < e.maxHp) {
+      const bw = s + 4;
+      ctx.fillStyle = '#2a0a0a'; ctx.fillRect(e.x-bw/2, e.y-s-4, bw, 3);
+      ctx.fillStyle = '#e03030'; ctx.fillRect(e.x-bw/2, e.y-s-4, bw*(e.hp/e.maxHp), 3);
+    }
+  });
+}
+
+function drawProjectiles(now) {
+  for (let i = game.projectiles.length-1; i >= 0; i--) {
+    const p = game.projectiles[i];
+    if (now - p.time > 200) { game.projectiles.splice(i,1); continue; }
+    ctx.strokeStyle = p.color; ctx.lineWidth = 2; ctx.globalAlpha = 1 - (now-p.time)/200;
+    ctx.beginPath(); ctx.moveTo(p.x1,p.y1); ctx.lineTo(p.x2,p.y2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawExplosions(now) {
+  for (let i = game.explosions.length-1; i >= 0; i--) {
+    const ex = game.explosions[i];
+    const age = now - ex.time;
+    if (age > 400) { game.explosions.splice(i,1); continue; }
+    const r = 4 + age * 0.04;
+    ctx.globalAlpha = 1 - age/400;
+    for (let j = 0; j < 6; j++) {
+      const a = (j/6)*Math.PI*2 + age*0.005;
+      ctx.fillStyle = ex.color;
+      ctx.fillRect(ex.x + Math.cos(a)*r - 2, ex.y + Math.sin(a)*r - 2, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function render() {
+  const now = Date.now();
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#1a1208'; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // Grass border
+  ctx.fillStyle = '#2a3a1a';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#1a1208';
+  const inner = game.gridSize*(TILE_SIZE+TILE_GAP)+TILE_GAP;
+  ctx.fillRect(FENCE_PAD,FENCE_PAD,inner,inner);
+
+  drawFence();
+
+  const speedMult = getSpeedMultiplier();
+  for (let r = 0; r < game.gridSize; r++) {
+    for (let c = 0; c < game.gridSize; c++) {
+      const tile = game.grid[r][c];
+      const tp = tileToPixel(r, c);
+
+      if (tile.state === 'empty') drawEmptyPlot(tp.x, tp.y);
+      else if (tile.state === 'growing') {
+        const elapsed = (now - tile.plantedAt) * speedMult;
+        const progress = elapsed / tile.growTime;
+        if (progress >= 1) tile.state = 'mature';
+        else if (progress < 0.4) drawSeedStage(tp.x, tp.y);
+        else drawSproutStage(tp.x, tp.y);
+        if (tile.state === 'growing') {
+          const bw = TILE_SIZE-10, bh = 4, bx = tp.x+5, by = tp.y+TILE_SIZE-8;
+          ctx.fillStyle = '#2a1a0a'; ctx.fillRect(bx,by,bw,bh);
+          ctx.fillStyle = '#7ec850'; ctx.fillRect(bx,by,bw*Math.min(progress,1),bh);
+        }
+      }
+      if (tile.state === 'mature') drawMatureCrop(tp.x, tp.y, tile.crop);
+      if (tile.state === 'tower') drawTower(tp.x, tp.y, tile.towerType);
+    }
+  }
+
+  drawEnemies(now);
+  drawProjectiles(now);
+  drawExplosions(now);
+
+  // Mode indicator
+  if (game.interactionMode === 'lightning') {
+    ctx.fillStyle = '#f0e060'; ctx.font = '12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('CLICK ENEMY TO ZAP', canvas.width/2, canvas.height-4);
+  } else if (game.interactionMode.startsWith('tower:')) {
+    ctx.fillStyle = '#e09060'; ctx.font = '12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('CLICK EMPTY TILE TO PLACE', canvas.width/2, canvas.height-4);
+  } else if (game.interactionMode === 'sell') {
+    ctx.fillStyle = '#ff6060'; ctx.font = '12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('CLICK TOWER TO SELL', canvas.width/2, canvas.height-4);
+  }
+}
+
+// ===== UI BUILDING =====
+function switchTab(tab) {
+  const tabs = ['seeds','defense','upgrades','achieve','stats'];
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => btn.classList.toggle('active', tabs[i] === tab));
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+function buildUI() { buildSeedButtons(); buildTowerButtons(); buildFenceButtons(); buildUpgradeButtons(); buildAchievementList(); }
+
+function selectSeed(type) {
+  game.selectedSeed = type; game.interactionMode = 'plant';
+  document.getElementById('selected-info').textContent = `Planting: ${CROPS[type].name}`;
+  document.getElementById('selected-info').style.color = CROPS[type].color;
+}
+
+function selectTowerPlacement(type) {
+  game.interactionMode = 'tower:' + type;
+  document.getElementById('selected-info').textContent = `Placing: ${TOWERS[type].name}`;
+  document.getElementById('selected-info').style.color = '#e09060';
+  switchTab('seeds'); // show the selected info
+}
+
+function enterSellMode() {
+  game.interactionMode = 'sell';
+  showMessage('Click a tower to sell it for 50% cost.');
+}
+
+function buildSeedButtons() {
+  const c = document.getElementById('seed-buttons'); c.innerHTML = '';
+  Object.keys(CROPS).forEach(key => {
+    const crop = CROPS[key]; const locked = game.level < crop.unlock;
+    const btn = document.createElement('button');
+    btn.className = 'shop-btn' + (locked ? ' locked' : ''); btn.disabled = locked;
+    btn.innerHTML = locked ? `${crop.name} <span class="lvl">Lv${crop.unlock}</span> <span class="price" style="color:#6a6a6a">LOCKED</span>` :
+      `${crop.name} (${crop.growTime/1000}s) <span class="price">$${formatNum(crop.cost)}</span>`;
+    btn.onclick = () => { if (!locked) selectSeed(key); };
+    c.appendChild(btn);
+  });
+}
+
+function buildTowerButtons() {
+  const c = document.getElementById('tower-buttons'); c.innerHTML = '';
+  Object.keys(TOWERS).forEach(key => {
+    const tw = TOWERS[key]; const locked = game.level < tw.unlock;
+    const btn = document.createElement('button');
+    btn.className = 'shop-btn defense-btn' + (locked ? ' locked' : ''); btn.disabled = locked;
+    btn.innerHTML = locked ? `${tw.name} <span class="lvl">Lv${tw.unlock}</span> <span class="price" style="color:#6a6a6a">LOCKED</span>` :
+      `${tw.name} (${tw.damage}dmg) <span class="price">$${formatNum(tw.cost)}</span>`;
+    btn.onclick = () => { if (!locked) selectTowerPlacement(key); };
+    c.appendChild(btn);
+  });
+}
+
+function buildFenceButtons() {
+  const c = document.getElementById('fence-buttons'); c.innerHTML = '';
+  for (let i = 1; i <= 3; i++) {
+    const tier = FENCE_TIERS[i]; const owned = game.fenceLevel >= i;
+    const btn = document.createElement('button');
+    btn.className = 'shop-btn defense-btn' + (owned ? ' maxed' : '');
+    btn.disabled = owned || game.money < tier.cost;
+    btn.innerHTML = owned ? `${tier.name} <span class="price" style="color:#f0c030">OWNED</span>` :
+      `${tier.name} (${tier.hp}HP) <span class="price">$${formatNum(tier.cost)}</span>`;
+    btn.onclick = () => buyFence(i);
+    c.appendChild(btn);
+  }
+  // Repair button
+  const repBtn = document.getElementById('repair-btn');
+  if (game.fenceLevel > 0) {
+    const max = getMaxFenceHP();
+    const missing = game.fenceHP.reduce((s,hp) => s + Math.max(0, max - hp), 0);
+    const cost = Math.ceil(missing * 0.5);
+    repBtn.style.display = missing > 0 ? 'block' : 'none';
+    document.getElementById('repair-cost').textContent = '$' + formatNum(cost);
+    repBtn.disabled = game.money < cost;
+  } else { repBtn.style.display = 'none'; }
+  // Fence HP info
+  const info = document.getElementById('fence-hp-info');
+  if (game.fenceLevel > 0) {
+    const max = getMaxFenceHP();
+    info.textContent = `HP: T:${Math.floor(game.fenceHP[0])} R:${Math.floor(game.fenceHP[1])} B:${Math.floor(game.fenceHP[2])} L:${Math.floor(game.fenceHP[3])} / ${max}`;
+  } else { info.textContent = ''; }
+}
+
+function buildUpgradeButtons() {
+  const c = document.getElementById('upgrade-buttons'); c.innerHTML = '';
+  Object.keys(UPGRADES).forEach(key => {
+    const upg = UPGRADES[key]; const lvl = game.upgradeLevels[key];
+    const locked = game.level < upg.unlockLvl; const maxed = lvl >= upg.maxLvl;
+    const btn = document.createElement('button');
+    btn.className = 'shop-btn' + (locked?' locked':'') + (maxed?' maxed':'');
+    if (locked) { btn.innerHTML = `${upg.name} <span class="lvl">Lv${upg.unlockLvl}</span> <span class="price" style="color:#6a6a6a">LOCKED</span>`; btn.disabled = true; }
+    else if (maxed) { btn.innerHTML = `${upg.name} <span class="lvl">MAX</span> <span class="price" style="color:#f0c030">MAXED</span>`; btn.disabled = true; }
+    else { const cost = upg.costs[lvl]; btn.innerHTML = `${upg.name} [${lvl}/${upg.maxLvl}] <span class="price">$${formatNum(cost)}</span>`; btn.disabled = game.money < cost; btn.onclick = () => buyUpgrade(key); }
+    c.appendChild(btn);
+  });
+  const pCost = getPrestigeCost(), pBtn = document.getElementById('prestige-btn');
+  pBtn.disabled = game.money < pCost;
+  pBtn.textContent = game.money >= pCost ? `PRESTIGE FOR STAR #${game.stars+1}` : `PRESTIGE (need $${formatNum(pCost)})`;
+}
+
+function buildAchievementList() {
+  const c = document.getElementById('achievement-list'); c.innerHTML = '';
+  ACHIEVEMENTS.forEach(a => {
+    const earned = game.achievements.includes(a.id);
+    const div = document.createElement('div'); div.className = 'achievement'+(earned?' earned':'');
+    let rt = '';
+    if (a.reward==='income') rt=`+${Math.round(a.amount*100)}% income`;
+    else if (a.reward==='speed') rt=`+${Math.round(a.amount*100)}% speed`;
+    else if (a.reward==='bonus') rt=`+$${a.amount}`;
+    else if (a.reward==='flat') rt=`+${a.amount}x income`;
+    else if (a.reward==='cosmetic') rt='Gold border!';
+    div.innerHTML = `<span class="ach-name">${earned?'* ':''}${a.name}</span> - ${a.desc}${rt?` <span class="ach-reward">[${rt}]</span>`:''}`;
+    c.appendChild(div);
+  });
+}
+
+function updateStatsPanel() {
+  const c = document.getElementById('stats-list');
+  const rows = [
+    ['Total Earned','$'+formatNum(game.allTimeEarned)],['Total Spent','$'+formatNum(game.allTimeSpent)],
+    ['Total Harvested',formatNum(game.allTimeHarvested)],['Highest Money','$'+formatNum(game.highestMoney)],
+    ['Stars',game.stars],['Prestiges',game.totalPrestiges],
+    ['Fastest Prestige',game.fastestPrestige<Infinity?formatTime(game.fastestPrestige):'--'],
+    ['Play Time',formatTime(game.playTime)],['Current Run',formatTime(game.currentRunTime)],
+    ['Income Mult',getIncomeMultiplier().toFixed(2)+'x'],['Speed Mult',getSpeedMultiplier().toFixed(2)+'x'],
+    ['---','---'],['Enemies Killed',formatNum(game.enemiesKilled)],['Waves Completed',game.wavesCompleted],
+    ['Clean Waves',game.wavesNoCropLoss],['Towers Placed',getTowerCount()],
+    ['Fence',FENCE_TIERS[game.fenceLevel].name],
+    ['---','---'],
+  ];
+  Object.keys(CROPS).forEach(key => rows.push([CROPS[key].name, formatNum(game.cropHarvested[key]||0)]));
+  c.innerHTML = rows.map(([l,v]) => l==='---'?'<div style="border-top:1px solid #3a5a2e;margin:3px 0;"></div>'
+    :`<div class="stat-row"><span class="s-label">${l}</span><span class="s-value">${v}</span></div>`).join('');
+}
+
+function updateTopBar() {
+  document.getElementById('d-money').textContent = '$'+formatNum(game.money);
+  document.getElementById('d-level').textContent = game.level>=MAX_LEVEL?'MAX':game.level;
+  document.getElementById('d-stars').textContent = game.stars;
+  document.getElementById('d-harvested').textContent = formatNum(game.allTimeHarvested);
+  document.getElementById('d-wave').textContent = game.waveNumber > 0 ? game.waveNumber : '--';
+  document.getElementById('d-time').textContent = formatTime(game.playTime);
+  if (game.level >= MAX_LEVEL) {
+    document.getElementById('xp-bar-fill').style.width = '100%';
+    document.getElementById('xp-bar-text').textContent = 'MAX LEVEL';
+  } else {
+    const needed = XP_TABLE[game.level-1];
+    document.getElementById('xp-bar-fill').style.width = Math.min(100,(game.xp/needed)*100)+'%';
+    document.getElementById('xp-bar-text').textContent = `${Math.floor(game.xp)} / ${needed} XP`;
+  }
+}
+
+function updateAbilityBar() {
+  const now = Date.now();
+  Object.keys(ABILITIES).forEach(key => {
+    const ab = ABILITIES[key];
+    const el = document.getElementById('ab-'+key.replace('S',''));
+    // Fix ID mapping
+    const ids = { lightning:'ab-lightning', freeze:'ab-freeze', harvestStorm:'ab-harvest', meteor:'ab-meteor' };
+    const btn = document.getElementById(ids[key]);
+    if (!btn) return;
+    const locked = game.level < ab.unlock;
+    const onCd = now < game.abilityCooldowns[key];
+    btn.className = 'ability-btn' + (locked?' locked':'') + (onCd?' on-cd':'') + (game.interactionMode===key?' active-ability':'');
+    // Cooldown overlay
+    let cdEl = btn.querySelector('.ab-cd');
+    if (onCd) {
+      const remaining = Math.ceil((game.abilityCooldowns[key] - now) / 1000);
+      if (!cdEl) { cdEl = document.createElement('div'); cdEl.className = 'ab-cd'; btn.appendChild(cdEl); }
+      cdEl.textContent = remaining + 's';
+    } else if (cdEl) { cdEl.remove(); }
+  });
+}
+
+// ===== CANVAS CLICK =====
+canvas.addEventListener('click', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+  // Lightning mode — find clicked enemy
+  if (game.interactionMode === 'lightning') {
+    for (let i = 0; i < game.enemies.length; i++) {
+      if (dist(mx, my, game.enemies[i].x, game.enemies[i].y) < 20) {
+        const ab = ABILITIES.lightning;
+        spendMoney(ab.cost);
+        game.abilityCooldowns.lightning = Date.now() + ab.cd;
+        game.enemies[i].hp -= ab.dmg;
+        game.enemies[i].flashUntil = Date.now() + 200;
+        game.projectiles.push({ x1: mx, y1: 0, x2: game.enemies[i].x, y2: game.enemies[i].y, time: Date.now(), color: '#f0f060' });
+        game.explosions.push({ x: game.enemies[i].x, y: game.enemies[i].y, time: Date.now(), color: '#f0f060' });
+        if (game.enemies[i].hp <= 0) killEnemy(i);
+        game.interactionMode = 'plant';
+        showMessage('ZAP!');
+        return;
+      }
+    }
+    showMessage('Missed! Click closer to an enemy.');
+    return;
+  }
+
+  // Map to grid
+  const o = farmOrigin();
+  const gc = Math.floor((mx - o - TILE_GAP) / (TILE_SIZE + TILE_GAP));
+  const gr = Math.floor((my - o - TILE_GAP) / (TILE_SIZE + TILE_GAP));
+  if (gr < 0 || gr >= game.gridSize || gc < 0 || gc >= game.gridSize) return;
+  const tile = game.grid[gr][gc];
+
+  // Sell mode
+  if (game.interactionMode === 'sell') {
+    if (tile.state === 'tower') {
+      const tw = TOWERS[tile.towerType];
+      const refund = Math.floor(tw.cost * 0.5);
+      game.money += refund;
+      tile.state = 'empty'; tile.towerType = null;
+      game.interactionMode = 'plant';
+      showMessage(`Sold ${tw.name} for $${refund}`);
+    } else { showMessage('No tower there!'); }
+    return;
+  }
+
+  // Tower placement
+  if (game.interactionMode.startsWith('tower:')) {
+    const tType = game.interactionMode.split(':')[1];
+    const tw = TOWERS[tType];
+    if (tile.state !== 'empty') { showMessage('Tile not empty!'); return; }
+    if (game.money < tw.cost) { showMessage(`Need $${formatNum(tw.cost)}!`); return; }
+    spendMoney(tw.cost);
+    tile.state = 'tower'; tile.towerType = tType; tile.lastFired = 0;
+    game.interactionMode = 'plant';
+    showMessage(`Placed ${tw.name}!`);
+    return;
+  }
+
+  // Normal plant/harvest
+  if (tile.state === 'empty') {
+    if (!game.selectedSeed) { showMessage('Select a seed first!'); return; }
+    const crop = CROPS[game.selectedSeed];
+    if (game.level < crop.unlock) { showMessage(`Need Level ${crop.unlock}!`); return; }
+    if (game.money < crop.cost) { showMessage(`Need $${formatNum(crop.cost)}!`); return; }
+    spendMoney(crop.cost);
+    tile.state = 'growing'; tile.crop = game.selectedSeed; tile.plantedAt = Date.now(); tile.growTime = crop.growTime;
+  } else if (tile.state === 'mature') {
+    harvestTile(gr, gc);
+  } else if (tile.state === 'tower') {
+    showMessage(`${TOWERS[tile.towerType].name} — switch to Sell mode to remove.`);
+  } else { showMessage('Still growing...'); }
+});
+
+// ===== SAVE / LOAD =====
+function saveGame() {
+  const data = {
+    money: game.money, gridSize: game.gridSize,
+    grid: game.grid.map(row => row.map(t => ({
+      state: t.state, crop: t.crop, towerType: t.towerType,
+      plantedAt: t.state==='growing'?t.plantedAt:0, growTime: t.growTime
+    }))),
+    selectedSeed: game.selectedSeed, level: game.level, xp: game.xp, stars: game.stars,
+    upgradeLevels: game.upgradeLevels, achievements: game.achievements,
+    allTimeEarned: game.allTimeEarned, allTimeSpent: game.allTimeSpent,
+    allTimeHarvested: game.allTimeHarvested, cropHarvested: game.cropHarvested,
+    totalPrestiges: game.totalPrestiges, playTime: game.playTime,
+    highestMoney: game.highestMoney, fastestPrestige: game.fastestPrestige,
+    currentRunTime: game.currentRunTime,
+    fenceLevel: game.fenceLevel, fenceHP: game.fenceHP,
+    enemiesKilled: game.enemiesKilled, wavesCompleted: game.wavesCompleted,
+    wavesNoCropLoss: game.wavesNoCropLoss, waveNumber: game.waveNumber,
+    savedAt: Date.now(),
+  };
+  try { localStorage.setItem('farmTycoonSave', JSON.stringify(data)); } catch(e) {}
+  document.getElementById('save-info').textContent = 'Saved!';
+  setTimeout(() => { document.getElementById('save-info').textContent = 'Auto-saves every 30s'; }, 2000);
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem('farmTycoonSave');
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    game.money = d.money||50; game.gridSize = d.gridSize||4;
+    game.selectedSeed = d.selectedSeed||null; game.level = d.level||1; game.xp = d.xp||0; game.stars = d.stars||0;
+    game.upgradeLevels = d.upgradeLevels || { speed:0,autoharvest:0,expand:0,fertilizer:0,autoplant:0,sprinkler:0 };
+    game.achievements = d.achievements||[];
+    game.allTimeEarned = d.allTimeEarned||0; game.allTimeSpent = d.allTimeSpent||0;
+    game.allTimeHarvested = d.allTimeHarvested||0; game.cropHarvested = d.cropHarvested||{};
+    game.totalPrestiges = d.totalPrestiges||0; game.playTime = d.playTime||0;
+    game.highestMoney = d.highestMoney||50; game.fastestPrestige = d.fastestPrestige||Infinity;
+    game.currentRunTime = d.currentRunTime||0;
+    game.fenceLevel = d.fenceLevel||0; game.fenceHP = d.fenceHP||[0,0,0,0];
+    game.enemiesKilled = d.enemiesKilled||0; game.wavesCompleted = d.wavesCompleted||0;
+    game.wavesNoCropLoss = d.wavesNoCropLoss||0; game.waveNumber = d.waveNumber||0;
+    initGrid();
+    if (d.grid) for (let r = 0; r < Math.min(d.grid.length, game.gridSize); r++)
+      for (let c = 0; c < Math.min(d.grid[r].length, game.gridSize); c++) {
+        game.grid[r][c] = { ...game.grid[r][c], ...d.grid[r][c] };
+        if (!game.grid[r][c].lastFired) game.grid[r][c].lastFired = 0;
+      }
+    resizeCanvas();
+    return true;
+  } catch(e) { return false; }
+}
+
+function resetAll() {
+  if (!confirm('Delete ALL progress permanently?')) return;
+  if (!confirm('Really? Gone forever!')) return;
+  localStorage.removeItem('farmTycoonSave');
+  location.reload();
+}
+
+// ===== GAME LOOP =====
+function gameLoop(timestamp) {
+  if (!lastTimestamp) lastTimestamp = timestamp;
+  const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.1); // cap dt
+  lastTimestamp = timestamp;
+  const now = Date.now();
+
+  game.playTime += dt; game.currentRunTime += dt;
+
+  // Spawn enemies
+  const spawnInterval = getSpawnInterval();
+  if (now - game.lastSpawnTime > spawnInterval && getEligibleEnemyTypes().length > 0) {
+    // Only spawn if there are crops to target
+    let hasCrops = false;
+    for (let r = 0; r < game.gridSize && !hasCrops; r++)
+      for (let c = 0; c < game.gridSize && !hasCrops; c++)
+        if (game.grid[r][c].state === 'growing' || game.grid[r][c].state === 'mature') hasCrops = true;
+    if (hasCrops) spawnRandomEnemy();
+    game.lastSpawnTime = now;
+  }
+
+  // Named waves every 3 minutes
+  if (game.lastWaveTime === 0) game.lastWaveTime = now;
+  if (now - game.lastWaveTime > 180000 && getEligibleEnemyTypes().length > 0) {
+    // Check if previous wave's enemies are cleared
+    if (game.waveNumber > 0 && game.cropsLostThisWave === 0) game.wavesNoCropLoss++;
+    game.wavesCompleted++;
+    triggerWave();
+    game.lastWaveTime = now;
+  }
+
+  // Update enemies
+  updateEnemies(dt);
+
+  // Tower combat
+  updateTowers(now);
+
+  // Fence auto-repair
+  fenceAutoRepair(dt);
+
+  // Auto actions
+  const ahLvl = game.upgradeLevels.autoharvest;
+  const ahInterval = ahLvl > 0 ? UPGRADES.autoharvest.values[ahLvl-1] : 0;
+  if (timestamp - lastAutoAction > (ahInterval || 1000)) {
+    if (ahInterval > 0) doAutoActions();
+    lastAutoAction = timestamp;
+  }
+
+  if (game.money > game.highestMoney) game.highestMoney = game.money;
+  checkAchievements();
+  if (achievementQueue.length > 0) { showAchievementPopup(); buildAchievementList(); }
+
+  render();
+  updateTopBar();
+  updateAbilityBar();
+
+  if (timestamp - lastSecond > 500) {
+    buildUpgradeButtons(); buildSeedButtons(); buildTowerButtons(); buildFenceButtons(); updateStatsPanel();
+    lastSecond = timestamp;
+  }
+  if (timestamp - lastSave > 30000) { saveGame(); lastSave = timestamp; }
+
+  requestAnimationFrame(gameLoop);
+}
+
+window.addEventListener('beforeunload', saveGame);
+
+// ===== START =====
+const loaded = loadGame();
+if (!loaded) { initGrid(); resizeCanvas(); }
+buildUI(); updateStatsPanel();
+if (game.selectedSeed) {
+  document.getElementById('selected-info').textContent = `Planting: ${CROPS[game.selectedSeed].name}`;
+  document.getElementById('selected-info').style.color = CROPS[game.selectedSeed].color;
+}
+game.lastWaveTime = Date.now();
+game.lastSpawnTime = Date.now();
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
